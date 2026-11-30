@@ -1,6 +1,6 @@
 import regex as re
 from collections import Counter,defaultdict
-from .tokenize_slow import *
+
 
 
 def train_bpe(input_path:str, vocab_size: int, special_tokens: list[str]):
@@ -64,20 +64,12 @@ def train_bpe(input_path:str, vocab_size: int, special_tokens: list[str]):
 # merge the pair
 
 # check lexicographically greater pair logic
-    while len(initial_vocab) < vocab_size and len(counts.most_common()) != 0:
-        most_freq_pair,most_freq = counts.most_common(1)[0]
-        for i in range(1,(len(counts)-1)):
-            max_index = 1
-            
-            next_pair, next_freq = counts.most_common(i+1)[i]
-            if most_freq == next_freq:
-                most_freq_pair = max(most_freq_pair,next_pair)
-                i += 1
-            else:
-                break
+    while len(initial_vocab) < vocab_size and counts:
+        most_freq_pair = max(counts, key = lambda pair : (counts[pair],pair))
+        if counts[most_freq_pair] <= 0:
+            break   
 
-        if len(initial_vocab) >= vocab_size:
-            return initial_vocab,merges
+
         
 
         merge_token = most_freq_pair[0] + most_freq_pair[1]
@@ -128,6 +120,8 @@ def merge_pairs(word:list[bytes],merge_pair):
     return merged
 
 
-
-        
-        
+def count_pairs(encode_piece: list[bytes]):
+    local_counts = Counter()
+    for i in range(len(encode_piece)-1):
+        local_counts[(encode_piece[i],encode_piece[i+1])] += 1
+    return local_counts

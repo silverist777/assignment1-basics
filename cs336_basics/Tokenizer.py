@@ -12,23 +12,28 @@ class Tokenizer():
 
     @classmethod
     def from_files(cls,vocab_filepath, merges_filepath, special_tokens=None):
+       
         with open(vocab_filepath, "r", encoding="utf-8") as f:
             raw_vocab = json.load(f)  # {"42": "th"}
 
             vocab = {
-                int(token_id): token.encode("utf-8")
+                int(token_id): bytes(token)
                 for token_id, token in raw_vocab.items()
             }
         if special_tokens and vocab:
             for st in special_tokens:
-                vocab[vocab_size] =st.encode("utf-8")
-                vocab_size += 1
+                encode_st = st.encode("utf-8")
+                if encode_st in vocab.values():
+                    continue
+                next_id = max(vocab, default=-1) + 1
+                vocab[next_id] = encode_st
+           
         with open(merges_filepath, "r", encoding="utf-8") as f:
             raw_merges = json.load(f)
 
             merges = [
-                (left.encode("utf-8"), right.encode("utf-8"))
-                for left, right in raw_merges
+                (bytes(merge[0]),bytes(merge[1]))
+                for merge in raw_merges
             ]
         return Tokenizer(vocab, merges, special_tokens)
 
@@ -60,9 +65,7 @@ class Tokenizer():
                 encode_id.append(token2id[chunk])
             else:
                 for match in re.finditer(PAT,chunk):
-                    current_pieces = []
-                    initial_length = 0
-                    final_length = 1
+
                     piece = match.group()
                     piece = piece.encode("utf-8")
                     encode_piece = [piece[i:i+1] for i in range(len(piece))]
